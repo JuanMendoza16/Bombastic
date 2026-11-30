@@ -238,6 +238,10 @@ export function RoomScreen(_: { params: Record<string, unknown> }) {
   const chatRef = useRef<HTMLDivElement>(null);
   const room = n.room;
 
+  // --- 2 jugadores locales ---
+  const [localCount, setLocalCount] = useState<1 | 2>(1);
+  const [p2Ready, setP2Ready] = useState(false);
+
   useEffect(() => {
     if (!room && nav.current.id === 'room') nav.replace('online');
   }, [room]);
@@ -387,14 +391,79 @@ export function RoomScreen(_: { params: Record<string, unknown> }) {
               {room.state === 'playing' && <div style={{ fontFamily: 'var(--title)', fontSize: '22px' }}>Partida en curso...</div>}
               {room.state === 'lobby' && !room.quick && (
                 <>
-                  {isHost ? (
-                    <Btn size="big" style={{ width: '100%' }} onClick={() => net.start()}>
-                      ▶ Empezar partida
-                    </Btn>
-                  ) : (
-                    <Btn size="big" variant={me?.ready ? 'green' : 'yellow'} style={{ width: '100%' }} onClick={() => net.ready(!me?.ready)}>
-                      {me?.ready ? '✔ ¡Listo!' : 'Estoy listo'}
-                    </Btn>
+                  {/* Toggle: 2 jugadores locales */}
+                  <div class="setting" style={{ marginBottom: '10px' }}>
+                    <div class="lbl" style={{ fontSize: '14px' }}>🎮 2 jugadores en esta PC</div>
+                    <Toggle
+                      on={localCount === 2}
+                      onChange={(v) => {
+                        setLocalCount(v ? 2 : 1);
+                        if (!v) setP2Ready(false);
+                      }}
+                    />
+                  </div>
+
+                  {/* Panel de estado J2 local */}
+                  {localCount === 2 && (
+                    <div
+                      style={{
+                        background: p2Ready ? 'rgba(31,122,74,0.18)' : 'rgba(111,90,153,0.18)',
+                        border: `1.5px solid ${p2Ready ? '#1f7a4a' : '#6f5a99'}`,
+                        borderRadius: '8px',
+                        padding: '10px 14px',
+                        marginBottom: '10px',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div style={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '14px' }}>
+                        🎮 2 jugadores locales: J2{' '}
+                        {p2Ready ? (
+                          <span style={{ color: '#4ade80' }}>Listo ✔</span>
+                        ) : (
+                          <span style={{ color: '#ffd23f' }}>Esperando...</span>
+                        )}
+                      </div>
+                      <Btn
+                        size="small"
+                        variant={p2Ready ? 'green' : 'yellow'}
+                        onClick={() => setP2Ready(!p2Ready)}
+                      >
+                        {p2Ready ? '✔ J2 Listo' : 'J2: Estoy listo'}
+                      </Btn>
+                    </div>
+                  )}
+
+                  {/* Botón "Estoy listo" para todos (host y no-host) */}
+                  <Btn
+                    size="big"
+                    variant={me?.ready ? 'green' : 'yellow'}
+                    style={{ width: '100%' }}
+                    disabled={localCount === 2 && !p2Ready}
+                    onClick={() => net.ready(!me?.ready)}
+                  >
+                    {me?.ready
+                      ? '✔ ¡Listo!'
+                      : localCount === 2 && !p2Ready
+                      ? '⏳ Esperando que J2 esté listo'
+                      : 'Estoy listo'}
+                  </Btn>
+                  {/* Botón iniciar (solo host) */}
+                  {isHost && (
+                    <>
+                      <Btn
+                        size="big"
+                        style={{ width: '100%', marginTop: '8px' }}
+                        disabled={localCount === 2 && !p2Ready}
+                        onClick={() => net.start()}
+                      >
+                        ▶ Empezar partida
+                      </Btn>
+                      {localCount === 2 && !p2Ready && (
+                        <div class="muted" style={{ fontSize: '13px', marginTop: '6px' }}>
+                          ⏳ Esperando que J2 esté listo antes de iniciar.
+                        </div>
+                      )}
+                    </>
                   )}
                   <div class="muted" style={{ fontSize: '13px', marginTop: '6px' }}>Compartí el código {room.code} con tus amigos.</div>
                 </>

@@ -1,4 +1,4 @@
-// Servidor de Bomberman: sirve el juego web, la API REST y las partidas online (WebSocket).
+﻿// Servidor de Bomberman: sirve el juego web, la API REST y las partidas online (WebSocket).
 //
 // Variables de entorno:
 //   PORT          puerto HTTP (8123)

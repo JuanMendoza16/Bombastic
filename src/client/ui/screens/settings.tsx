@@ -6,7 +6,7 @@ import { detectServer } from '../../services/api';
 import { profiles } from '../../services/profile';
 import { DEFAULT_KEYS, keyLabel, settings, type KeyMap } from '../../services/settings';
 import { Backdrop, Btn, Header, Modal, Seg, Toggle, toast } from '../common';
-import { useSettings } from '../hooks';
+import { useSettings, useUser } from '../hooks';
 
 type Tab = 'audio' | 'video' | 'controles' | 'juego' | 'datos';
 
@@ -23,6 +23,7 @@ const ACTIONS: [keyof KeyMap, string][] = [
 
 export function SettingsScreen() {
   const s = useSettings();
+  const user = useUser();
   const [tab, setTab] = useState<Tab>('audio');
   const [waiting, setWaiting] = useState<{ p: 'p1' | 'p2'; a: keyof KeyMap } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -163,6 +164,12 @@ export function SettingsScreen() {
               <p class="muted" style={{ marginTop: 0 }}>
                 Hacé clic en una tecla y presioná la nueva. Jugando solo podés usar las teclas de los dos jugadores. Mandos conectados: <b>{pads}</b> (A bomba, X ataque, B/RB hipercarga, Y emote, Start pausa).
               </p>
+              {user && (
+                <div class="panel" style={{ padding: '8px 14px', marginBottom: '10px', background: 'rgba(111,176,255,0.10)', border: '1.5px solid rgba(111,176,255,0.25)', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+                  <span>🔑</span>
+                  <span>Tu configuración de teclas se guarda por cuenta (<b>{user.username}</b>) y se restaura automáticamente al iniciar sesión.</span>
+                </div>
+              )}
               <div class="table-scroll">
                 <table class="table">
                   <thead>

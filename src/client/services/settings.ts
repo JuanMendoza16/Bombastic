@@ -56,6 +56,7 @@ type Listener = (s: Settings) => void;
 class SettingsStore {
   private s: Settings;
   private listeners = new Set<Listener>();
+  private userId: number | null = null;
 
   constructor() {
     const saved = store.get<Partial<Settings>>('settings', {});
@@ -76,7 +77,33 @@ class SettingsStore {
   set(patch: Partial<Settings>) {
     this.s = { ...this.s, ...patch };
     store.set('settings', this.s);
+    // Si hay usuario logueado y se cambian teclas, guardar también por usuario
+    if (patch.keys && this.userId !== null) {
+      store.set(`keys_${this.userId}`, this.s.keys);
+    }
     for (const l of this.listeners) l(this.s);
+  }
+
+  /**
+   * Llamar cuando el usuario inicia o cierra sesión.
+   * Carga las teclas guardadas para ese usuario (si existen).
+   */
+  setUserId(id: number | null) {
+    this.userId = id;
+    if (id !== null) {
+      const saved = store.get<{ p1: KeyMap; p2: KeyMap } | null>(`keys_${id}`, null);
+      if (saved) {
+        this.s = {
+          ...this.s,
+          keys: {
+            p1: { ...DEFAULT_KEYS.p1, ...saved.p1 },
+            p2: { ...DEFAULT_KEYS.p2, ...saved.p2 },
+          },
+        };
+        store.set('settings', this.s);
+        for (const l of this.listeners) l(this.s);
+      }
+    }
   }
 
   reset() {

@@ -4,6 +4,7 @@ import { priceOf } from '../../shared/catalog';
 import { applyMatch, buyItem, equipItem, newProfile, normalizeProfile, type MatchRewards, type MatchSummary, type Profile } from '../../shared/profile';
 import type { ClassId } from '../../shared/types';
 import { api, detectServer, getToken, setToken } from './api';
+import { settings } from './settings';
 import { store } from './storage';
 
 export interface User {
@@ -48,6 +49,7 @@ class ProfileService {
         const r = await api<{ user: User; profile: Profile }>('GET', '/api/me');
         this.user = r.user;
         this.profile = normalizeProfile(r.profile);
+        settings.setUserId(r.user.id);
       } catch {
         setToken(null);
       }
@@ -60,6 +62,7 @@ class ProfileService {
     setToken(r.token);
     this.user = r.user;
     this.profile = normalizeProfile(r.profile);
+    settings.setUserId(r.user.id);
     this.emit();
   }
 
@@ -68,6 +71,7 @@ class ProfileService {
     setToken(r.token);
     this.user = r.user;
     this.profile = normalizeProfile(r.profile);
+    settings.setUserId(r.user.id);
     this.emit();
   }
 
@@ -82,6 +86,7 @@ class ProfileService {
   logout() {
     setToken(null);
     this.user = null;
+    settings.setUserId(null);
     const saved = store.get<Profile | null>('profile', null);
     this.profile = saved ? normalizeProfile(saved) : newProfile(randomName());
     this.emit();

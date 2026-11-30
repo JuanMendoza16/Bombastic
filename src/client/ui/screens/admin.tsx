@@ -53,6 +53,8 @@ export function AdminScreen() {
   const user = useUser();
   const [tab, setTab] = useState<'dash' | 'users' | 'matches' | 'server'>('dash');
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [pwUser, setPwUser] = useState<AdminUser | null>(null);
+  const [pwValue, setPwValue] = useState('');
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [matches, setMatches] = useState<AdminMatch[]>([]);
   const [q, setQ] = useState('');
@@ -229,6 +231,9 @@ export function AdminScreen() {
                           <Btn size="small" variant="yellow" onClick={() => setGrantUser(u)}>
                             + Recursos
                           </Btn>
+                          <Btn size="small" variant="blue" onClick={() => { setPwUser(u); setPwValue(''); }}>
+                            Contraseña
+                          </Btn>
                         </div>
                       </td>
                     </tr>
@@ -262,6 +267,40 @@ export function AdminScreen() {
                     Otorgar
                   </Btn>
                   <Btn size="small" variant="ghost" onClick={() => setGrantUser(null)}>
+                    Cancelar
+                  </Btn>
+                </div>
+              </div>
+            )}
+            {pwUser && (
+              <div class="panel" style={{ marginTop: '12px' }}>
+                <h4>Cambiar contraseña de {pwUser.username}</h4>
+                <div class="row wrap" style={{ gap: '8px', alignItems: 'center' }}>
+                  <input
+                    class="input"
+                    type="password"
+                    value={pwValue}
+                    onInput={(e) => setPwValue((e.target as HTMLInputElement).value)}
+                    placeholder="Nueva contraseña (mín. 6 caracteres)"
+                    style={{ width: '240px' }}
+                  />
+                  <Btn
+                    size="small"
+                    variant="blue"
+                    onClick={async () => {
+                      try {
+                        await api('POST', `/api/admin/users/${pwUser.id}/password`, { password: pwValue });
+                        toast(`Contraseña de ${pwUser.username} actualizada`, 'ok');
+                        setPwUser(null);
+                        setPwValue('');
+                      } catch (e) {
+                        toast(e instanceof Error ? e.message : 'Error', 'err');
+                      }
+                    }}
+                  >
+                    Guardar
+                  </Btn>
+                  <Btn size="small" variant="ghost" onClick={() => setPwUser(null)}>
                     Cancelar
                   </Btn>
                 </div>

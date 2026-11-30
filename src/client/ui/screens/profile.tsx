@@ -16,6 +16,9 @@ export function ProfileScreen() {
   const [tab, setTab] = useState<'stats' | 'hist' | 'logros'>('stats');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(p.name);
+  const [changingPw, setChangingPw] = useState(false);
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
   const lv = levelFromXp(p.xp);
   const s = p.stats;
   const kd = s.deaths ? (s.kills / s.deaths).toFixed(2) : s.kills.toFixed(2);
@@ -60,6 +63,11 @@ export function ProfileScreen() {
             <Btn size="small" variant="ghost" style={{ marginTop: '8px' }} onClick={() => setEditing(true)}>
               ✎ Cambiar nombre
             </Btn>
+            {user && (
+              <Btn size="small" variant="ghost" style={{ marginTop: '6px' }} onClick={() => { setCurPw(''); setNewPw(''); setChangingPw(true); }}>
+                🔑 Cambiar contraseña
+              </Btn>
+            )}
             <div class="row" style={{ marginTop: '14px' }}>
               <div class="lvl-badge">{lv.level}</div>
               <div style={{ flex: 1, textAlign: 'left', minInlineSize: 0 }}>
@@ -218,6 +226,52 @@ export function ProfileScreen() {
           </div>
         </div>
       </div>
+      {changingPw && (
+        <Modal title="Cambiar contraseña" onClose={() => setChangingPw(false)}>
+          <div class="col" style={{ gap: '10px' }}>
+            <input
+              class="input"
+              type="password"
+              placeholder="Contraseña actual"
+              value={curPw}
+              onInput={(e) => setCurPw((e.target as HTMLInputElement).value)}
+              autoFocus
+            />
+            <input
+              class="input"
+              type="password"
+              placeholder="Nueva contraseña (mín. 6 caracteres)"
+              value={newPw}
+              onInput={(e) => setNewPw((e.target as HTMLInputElement).value)}
+            />
+            <div class="row" style={{ justifyContent: 'flex-end', marginTop: '4px' }}>
+              <Btn variant="ghost" onClick={() => setChangingPw(false)}>
+                Cancelar
+              </Btn>
+              <Btn
+                variant="blue"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/me/password', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('bombastic_token') ?? ''}` },
+                      body: JSON.stringify({ currentPassword: curPw, newPassword: newPw }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Error al cambiar contraseña');
+                    toast('Contraseña actualizada', 'ok');
+                    setChangingPw(false);
+                  } catch (e) {
+                    toast(e instanceof Error ? e.message : 'Error', 'err');
+                  }
+                }}
+              >
+                Guardar
+              </Btn>
+            </div>
+          </div>
+        </Modal>
+      )}
       {editing && (
         <Modal onClose={() => setEditing(false)}>
           <h3>Cambiar nombre</h3>

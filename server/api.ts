@@ -168,6 +168,20 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
       return json(res, 200, { user: publicUser(user), profile: db.getProfile(user.id) });
     }
 
+    if (p === '/api/me/password' && method === 'POST') {
+      const { user } = auth();
+      const b = (await readBody(req)) as Record<string, unknown>;
+      if (typeof b.currentPassword !== 'string' || !verifyPassword(b.currentPassword, user.pass_hash)) {
+        throw new HttpError(400, 'La contraseña actual es incorrecta.');
+      }
+      if (!validPassword(b.newPassword)) {
+        throw new HttpError(400, 'La nueva contraseña debe tener entre 6 y 128 caracteres.');
+      }
+      db.setPassword(user.id, hashPassword(b.newPassword));
+      db.audit('password_change', user.id, '', ip);
+      return json(res, 200, { ok: true });
+    }
+
     if (p === '/api/me/profile' && method === 'PUT') {
       const { user } = auth();
       const b = (await readBody(req)) as Record<string, unknown>;
@@ -285,6 +299,19 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
       const result = db.grantUserResource(id, coins, itemId);
       db.audit('admin_grant', adminUser.id, `target=${id} coins=${coins} item=${itemId ?? ''}`, ip);
       return json(res, 200, { ok: true, ...result });
+    }
+    const passMatch = /^\/api\/admin\/users\/(\d+)\/password$/.exec(p);
+    if (passMatch && method === 'POST') {
+      const { user: adminUser } = admin();
+      const id = Number(passMatch[1]);
+      if (!db.userById(id)) throw new HttpError(404, 'Usuario inexistente.');
+      const b = (await readBody(req)) as Record<string, unknown>;
+      if (!validPassword(b.password)) {
+        throw new HttpError(400, 'La contraseña debe tener entre 6 y 128 caracteres.');
+      }
+      db.setPassword(id, hashPassword(b.password));
+      db.audit('admin_password_reset', adminUser.id, `target=${id}`, ip);
+      return json(res, 200, { ok: true });
     }
     if (p === '/api/admin/settings' && method === 'GET') {
       admin();
